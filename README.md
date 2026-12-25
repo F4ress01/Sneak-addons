@@ -41,8 +41,8 @@ Client-side only. The server does not need the mod.
 ## Building
 
 ```sh
-./gradlew build                # jar in build/libs, runs unit tests and in-game tests
-./gradlew runClientGameTest    # in-game tests only
+./gradlew build                # jar in build/libs, runs unit tests
+./gradlew runClientGameTest    # in-game tests (starts a real client)
 ./gradlew runClient            # start a development client
 ```
 
