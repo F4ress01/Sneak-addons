@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "sneak-addons",
+  "version": "${version}",
+  "name": "Sneak addons",
+  "description": "Sneak while your inventory or a container is open, and switch between hold and toggle sneak with a key.",
+  "authors": ["F4ress", "AKOMU WORKS"],
+  "contact": {
+    "sources": "https://github.com/F4ress01/Sneak-addons",
+    "issues": "https://github.com/F4ress01/Sneak-addons/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/sneak-addons/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["pl.akomuworks.sneakaddons.fabric.SneakAddonsClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
