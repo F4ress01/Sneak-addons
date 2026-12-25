@@ -1,0 +1,78 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and unit tests
+        run: ./gradlew build -x runClientGameTest --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  gametest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install virtual display and graphics drivers
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - name: Run in-game tests
+        run: xvfb-run -a ./gradlew runClientGameTest --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: gametest-screenshots
+          path: build/run/clientGameTest/screenshots
+          if-no-files-found: ignore
+
+  draft-release:
+    # Only creates a DRAFT. Nothing is public until the maintainer clicks "Publish release".
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, gametest]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mod-jar
+          path: dist
+      - name: Create or refresh the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          tag="v$version"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = "false" ]; then
+            echo "$tag is already published. Bump mod_version to release again."
+            exit 0
+          fi
+          awk -v v="$version" 'index($0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          [ "$draft" = "true" ] && gh release delete "$tag" --yes
+          gh release create "$tag" $(ls dist/*.jar | grep -v -- -sources) \
+            --draft --target "$GITHUB_SHA" --title "Sneak addons $version" --notes-file notes.md
