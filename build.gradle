@@ -1,6 +1,21 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+    id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
+
+// Minecraft 26.x ships unobfuscated, so it uses a different Loom plugin and no mappings.
+def mc = project.minecraft_version
+def unobfuscated = !mc.startsWith('1.')
+apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+
+def parts = mc.tokenize('.').collect { it as int }
+def minor = parts[1]
+def patch = parts.size() > 2 ? parts[2] : 0
+def javaVersion = unobfuscated ? 25 : (minor > 20 || (minor == 20 && patch >= 5)) ? 21 : 17
+def era = unobfuscated ? 'v26' : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
+def inGameTests = mc == '1.21.11'
+
+sourceSets.main.java.srcDir "src/compat/${era}/java"
 
 version = "${project.mod_version}+mc${project.minecraft_version}-fabric"
 group = project.maven_group
@@ -8,41 +23,49 @@ base {
     archivesName = 'sneak-addons'
 }
 
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = 'sneak-addons-test'
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
+if (inGameTests) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = 'sneak-addons-test'
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = true
+        }
     }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    if (unobfuscated) {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    } else {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    }
 
     testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 processResources {
-    inputs.property 'version', project.version
+    def values = [version: project.version, minecraft: mc, java: javaVersion]
+    inputs.properties values
     filesMatching('fabric.mod.json') {
-        expand 'version': inputs.properties.version
+        expand values
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = javaVersion
     options.encoding = 'UTF-8'
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.toVersion(javaVersion)
+    targetCompatibility = JavaVersion.toVersion(javaVersion)
 }
 
 test {

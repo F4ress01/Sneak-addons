@@ -59,10 +59,49 @@ jobs:
           path: build/run/clientGameTest/screenshots
           if-no-files-found: ignore
 
+  versions:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        minecraft: ['1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4', '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
+                    '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10',
+                    '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
+    name: fabric ${{ matrix.minecraft }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+      - name: Build
+        env:
+          MC: ${{ matrix.minecraft }}
+        run: |
+          api=$(curl -fsSG https://api.modrinth.com/v2/project/fabric-api/version \
+            --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].version_number')
+          loader=$(curl -fsS https://meta.fabricmc.net/v2/versions/loader | jq -r '[.[]|select(.stable)][0].version')
+          loom=$(curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml \
+            | grep -oP '(?<=<version>)[0-9]+\.[0-9]+-SNAPSHOT(?=</version>)' | sort -V | tail -1)
+          echo "fabric-api=$api loader=$loader loom=$loom"
+          gradle build -Pminecraft_version="$MC" -Pfabric_api_version="$api" -Ploader_version="$loader" -Ploom_version="$loom"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar-fabric-${{ matrix.minecraft }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
   draft-release:
     # Only creates a DRAFT. Nothing is public until the maintainer clicks "Publish release".
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, gametest]
+    needs: [build, gametest, versions]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -70,7 +109,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: mod-jar
+          pattern: mod-jar*
+          merge-multiple: true
           path: dist
       - name: Create or refresh the draft release
         env:
