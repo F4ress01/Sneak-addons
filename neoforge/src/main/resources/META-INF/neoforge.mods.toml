@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+issueTrackerURL="https://github.com/F4ress01/Sneak-addons/issues"
+
+[[mods]]
+modId="sneak_addons"
+version="${version}"
+displayName="Sneak addons"
+authors="F4ress, AKOMU WORKS"
+logoFile="sneak_addons.png"
+description="Sneak while your inventory or a container is open, and switch between hold and toggle sneak with a key."
+
+[[dependencies.sneak_addons]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="CLIENT"
