@@ -12,15 +12,16 @@ import org.lwjgl.sdl.SDLMouse;
 
 /** Minecraft calls that differ between versions. This copy is for the "v26_3" group. */
 public final class VersionCompat {
+    private static KeyMapping.Category category;
+
     private VersionCompat() {
     }
 
-    public static KeyMapping createSwitchModeKey() {
-        return new KeyMapping(
-                "key.sneak-addons.switch_sneak_mode",
-                InputConstants.Type.KEYBOARD,
-                InputConstants.KEY_K,
-                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("sneak-addons", "main")));
+    public static KeyMapping createKey(String name, int code) {
+        if (category == null) {
+            category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("sneak-addons", "main"));
+        }
+        return new KeyMapping(name, InputConstants.Type.KEYBOARD, code, category);
     }
 
     public static boolean isKeyDown(Minecraft client, int code) {
@@ -42,5 +43,9 @@ public final class VersionCompat {
 
     public static Screen screen(Minecraft client) {
         return client.gui.screen();
+    }
+
+    public static void setScreen(Minecraft client, Screen screen) {
+        client.gui.setScreen(screen);
     }
 }

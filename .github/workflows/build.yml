@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      fabric: ${{ steps.matrix.outputs.fabric }}
+      neoforge: ${{ steps.matrix.outputs.neoforge }}
+      forge: ${{ steps.matrix.outputs.forge }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 .github/matrix.py
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -22,16 +35,7 @@ jobs:
       - name: Use the Maven Central mirror
         run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Build and unit tests
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            if ./gradlew build -x runClientGameTest --stacktrace 2>&1 | tee build.log; then
-              exit 0
-            fi
-            grep -q "status code 429" build.log || exit 1
-            sleep $((attempt * 60))
-          done
-          exit 1
+        run: bash .github/gradle_retry.sh ./gradlew build -x runClientGameTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar
@@ -74,13 +78,11 @@ jobs:
           if-no-files-found: ignore
 
   versions:
+    needs: plan
     strategy:
       fail-fast: false
-      max-parallel: 3
-      matrix:
-        minecraft: ['1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4', '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
-                    '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10',
-                    '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.fabric) }}
     name: fabric ${{ matrix.minecraft }}
     runs-on: ubuntu-24.04
     steps:
@@ -88,6 +90,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # The last one listed runs Gradle.
           java-version: |
             17
             21
@@ -108,29 +111,59 @@ jobs:
           loom=$(curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml \
             | grep -oP '(?<=<version>)[0-9]+\.[0-9]+-SNAPSHOT(?=</version>)' | sort -V | tail -1)
           echo "fabric-api=$api loader=$loader loom=$loom"
-          # Maven Central sometimes answers 429 (too many requests) when the whole matrix runs at once.
-          for attempt in 1 2 3; do
-            if gradle build -Pminecraft_version="$MC" -Pfabric_api_version="$api" -Ploader_version="$loader" -Ploom_version="$loom" 2>&1 | tee build.log; then
-              exit 0
-            fi
-            grep -q "status code 429" build.log || exit 1
-            sleep $((attempt * 60))
-          done
-          exit 1
+          echo "FABRIC_API=$api" >> "$GITHUB_ENV"
+          bash .github/gradle_retry.sh gradle build -Pminecraft_version="$MC" -Pfabric_api_version="$api" -Ploader_version="$loader" -Ploom_version="$loom"
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar-fabric-${{ matrix.minecraft }}
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Prepare the launch test
+        if: matrix.launch
+        env:
+          MC: ${{ matrix.minecraft }}
+        run: |
+          mkdir -p run/mods && cp build/libs/*.jar run/mods/
+          url=$(curl -fsSG https://api.modrinth.com/v2/project/fabric-api/version \
+            --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].files[0].url')
+          curl -fsS -o run/mods/fabric-api.jar "$url"
+      - name: Start the game with the mod
+        id: launch
+        if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: fabric
+          regex: '.*fabric.*'
+          mc-runtime-test: fabric
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: fabric
+          regex: '.*fabric.*'
+          mc-runtime-test: fabric
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      - name: Check that the mod loaded
+        if: matrix.launch
+        run: grep -r "Sneak addons loaded" run/logs/
 
   neoforge:
+    needs: plan
     strategy:
       fail-fast: false
-      max-parallel: 3
-      matrix:
-        minecraft: ['1.20.4', '1.20.6',
-                    '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11',
-                    '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.neoforge) }}
     name: neoforge ${{ matrix.minecraft }}
     runs-on: ubuntu-24.04
     steps:
@@ -138,6 +171,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # The last one listed runs Gradle.
           java-version: |
             17
             25
@@ -163,55 +197,52 @@ jobs:
           neo=$( (grep -v -- - <<<"$all" || echo "$all") | sort -V | tail -1)
           [ -n "$neo" ] || { echo "::error::No NeoForge build for $MC"; exit 1; }
           echo "neoforge=$neo"
-          for attempt in 1 2 3; do
-            if gradle build -Pminecraft_version="$MC" -Pneo_version="$neo" 2>&1 | tee build.log; then
-              exit 0
-            fi
-            grep -q "status code 429" build.log || exit 1
-            sleep $((attempt * 60))
-          done
-          exit 1
+          bash ../.github/gradle_retry.sh gradle build -Pminecraft_version="$MC" -Pneo_version="$neo"
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar-neoforge-${{ matrix.minecraft }}
           path: neoforge/build/libs/*.jar
           if-no-files-found: error
+      - name: Prepare the launch test
+        if: matrix.launch
+        run: mkdir -p run/mods && cp neoforge/build/libs/*.jar run/mods/
+      - name: Start the game with the mod
+        id: launch
+        if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: neoforge
+          regex: '.*neoforge.*'
+          mc-runtime-test: neoforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: neoforge
+          regex: '.*neoforge.*'
+          mc-runtime-test: neoforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      - name: Check that the mod loaded
+        if: matrix.launch
+        run: grep -r "Sneak addons loaded" run/logs/
 
   forge:
+    needs: plan
     strategy:
       fail-fast: false
       max-parallel: 3
-      matrix:
-        include:
-          - { minecraft: '1.19', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.19.1', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.19.2', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.19.3', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.19.4', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.20', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.20.1', toolchain: legacy, gradle: '8.14.3' }
-          - { minecraft: '1.20.2', toolchain: fg6, gradle: '8.14.3' }
-          - { minecraft: '1.20.3', toolchain: fg6, gradle: '8.14.3' }
-          - { minecraft: '1.20.4', toolchain: fg6, gradle: '8.14.3' }
-          - { minecraft: '1.20.6', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.1', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.3', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.4', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.5', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.6', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.7', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.8', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.9', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.10', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '1.21.11', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.1', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.1.1', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.1.2', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.2', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.3', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.4', toolchain: fg7, gradle: 'current' }
-          - { minecraft: '26.4.1', toolchain: fg7, gradle: 'current' }
+      matrix: ${{ fromJSON(needs.plan.outputs.forge) }}
     name: forge ${{ matrix.minecraft }}
     runs-on: ubuntu-24.04
     steps:
@@ -219,6 +250,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          # The last one listed runs Gradle.
           java-version: |
             17
             25
@@ -238,19 +270,45 @@ jobs:
             | grep -oP '(?<=<version>)[^<]+' | grep "^${MC//./\\.}-" | cut -d- -f2 | sort -V | tail -1 || true)
           [ -n "$forge" ] || { echo "::error::No Forge build for $MC"; exit 1; }
           echo "forge=$forge"
-          for attempt in 1 2 3; do
-            if gradle build -Pminecraft_version="$MC" -Pforge_version="$forge" --stacktrace 2>&1 | tee build.log; then
-              exit 0
-            fi
-            grep -q "status code 429" build.log || exit 1
-            sleep $((attempt * 60))
-          done
-          exit 1
+          bash ../../.github/gradle_retry.sh gradle build -Pminecraft_version="$MC" -Pforge_version="$forge" --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar-forge-${{ matrix.minecraft }}
           path: forge/${{ matrix.toolchain }}/build/libs/*.jar
           if-no-files-found: error
+      - name: Prepare the launch test
+        if: matrix.launch
+        run: mkdir -p run/mods && cp forge/${{ matrix.toolchain }}/build/libs/*.jar run/mods/
+      - name: Start the game with the mod
+        id: launch
+        if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: forge
+          regex: '.*forge.*'
+          mc-runtime-test: lexforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: forge
+          regex: '.*forge.*'
+          mc-runtime-test: lexforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      - name: Check that the mod loaded
+        if: matrix.launch
+        run: grep -r "Sneak addons loaded" run/logs/
 
   draft-release:
     # Only creates a DRAFT. Nothing is public until the maintainer clicks "Publish release".
@@ -277,7 +335,7 @@ jobs:
             echo "$tag is already published. Bump mod_version to release again."
             exit 0
           fi
-          awk -v v="$version" 'index($0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          python3 .github/release_notes.py "$version" dist > notes.md
           [ "$draft" = "true" ] && gh release delete "$tag" --yes
           gh release create "$tag" $(ls dist/*.jar | grep -v -- -sources) \
             --draft --target "$GITHUB_SHA" --title "Sneak addons $version" --notes-file notes.md

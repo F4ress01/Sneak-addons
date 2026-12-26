@@ -11,15 +11,16 @@ import org.lwjgl.glfw.GLFW;
 
 /** Minecraft calls that differ between versions. This copy is for the "v1_21_9" group. */
 public final class VersionCompat {
+    private static KeyMapping.Category category;
+
     private VersionCompat() {
     }
 
-    public static KeyMapping createSwitchModeKey() {
-        return new KeyMapping(
-                "key.sneak-addons.switch_sneak_mode",
-                InputConstants.Type.KEYSYM,
-                InputConstants.KEY_K,
-                KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath("sneak-addons", "main")));
+    public static KeyMapping createKey(String name, int code) {
+        if (category == null) {
+            category = KeyMapping.Category.register(ResourceLocation.fromNamespaceAndPath("sneak-addons", "main"));
+        }
+        return new KeyMapping(name, InputConstants.Type.KEYSYM, code, category);
     }
 
     public static long windowHandle(Minecraft client) {
@@ -44,5 +45,9 @@ public final class VersionCompat {
 
     public static Screen screen(Minecraft client) {
         return client.screen;
+    }
+
+    public static void setScreen(Minecraft client, Screen screen) {
+        client.setScreen(screen);
     }
 }

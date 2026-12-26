@@ -1,15 +1,11 @@
 package pl.akomuworks.sneakaddons.neoforge;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import pl.akomuworks.sneakaddons.mc.GuiSneakController;
-import pl.akomuworks.sneakaddons.mc.SneakModeSwitcher;
-import pl.akomuworks.sneakaddons.mc.VersionCompat;
+import pl.akomuworks.sneakaddons.mc.SneakClient;
 
 /** Wires the shared sneak logic to NeoForge events. */
 final class NeoForgeClientSetup {
@@ -17,23 +13,14 @@ final class NeoForgeClientSetup {
     }
 
     static void init(IEventBus modBus) {
-        KeyMapping switchModeKey = VersionCompat.createSwitchModeKey();
-        GuiSneakController guiSneak = new GuiSneakController(KeyMapping::getKey);
-
-        modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(switchModeKey));
-
-        Ticks.onStart(() -> {
-            Minecraft client = Minecraft.getInstance();
-            while (switchModeKey.consumeClick()) {
-                SneakModeSwitcher.switchMode(client);
-            }
-            guiSneak.tick(client);
+        SneakClient sneak = new SneakClient(KeyMapping::getKey);
+        modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.register(sneak.switchModeKey());
+            event.register(sneak.settingsKey());
         });
-        NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> {
-            if (event.getScreen() instanceof AbstractContainerScreen<?>) {
-                guiSneak.open(Minecraft.getInstance());
-            }
-        });
-        NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonPressed.Pre event) -> guiSneak.onMouseClick());
+        Ticks.onStart(sneak::startTick);
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) ->
+                sneak.screenInit(event.getScreen(), event::addListener));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonPressed.Pre event) -> sneak.mouseClick());
     }
 }

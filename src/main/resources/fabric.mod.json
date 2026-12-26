@@ -19,6 +19,6 @@
     "fabricloader": ">=0.14.0",
     "minecraft": "${minecraft}",
     "java": ">=${java}",
-    "fabric-api": "*"
+    "${fabricApiId}": "*"
   }
 }
