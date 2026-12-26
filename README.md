@@ -26,21 +26,21 @@ Some servers with strict anti-cheat may not allow input while a GUI is open. Che
 
 | | |
 |---|---|
-| Minecraft | 1.19 to 26.4.1 (one jar per version) |
-| Loader | Fabric Loader (latest recommended) |
-| Dependency | Fabric API |
+| Fabric | Minecraft 1.19 to 26.4.1, needs Fabric API |
+| NeoForge | Minecraft 1.20.4, 1.20.6 and 1.21 to 26.4.1 |
+| Jars | One per Minecraft version and loader |
 | Java | 17 up to 1.20.4, 21 for 1.20.5 to 1.21.11, 25 for 26.x |
 
 Client-side only. The server does not need the mod.
 
 ## Installation
 
-1. Install Fabric Loader for your Minecraft version.
-2. Put Fabric API and the Sneak addons jar matching your version (`+mc<version>` in the file name) from [Releases](https://github.com/F4ress01/Sneak-addons/releases) into your `mods` folder.
+1. Install Fabric Loader or NeoForge for your Minecraft version.
+2. Put the Sneak addons jar matching your version and loader (`+mc<version>-<loader>` in the file name), plus Fabric API on Fabric, from [Releases](https://github.com/F4ress01/Sneak-addons/releases) into your `mods` folder.
 
 ## Tested
 
-CI compiles every supported version. The in-game tests run on 1.21.11 only, so other versions have not been play-tested.
+CI compiles every supported version. The in-game tests run on Fabric 1.21.11 only, so other versions and loaders have not been play-tested.
 
 ## Building
 
@@ -50,7 +50,7 @@ CI compiles every supported version. The in-game tests run on 1.21.11 only, so o
 ./gradlew runClient            # start a development client
 ```
 
-The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfabric_api_version` and matching Java and Loom; see the `versions` job in `.github/workflows/build.yml`. Version-specific code is in `src/compat`.
+The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfabric_api_version` and matching Java and Loom; see the `versions` job in `.github/workflows/build.yml`. Version-specific code is in `src/compat`. The NeoForge build lives in `neoforge/` (`gradle build` there).
 
 ## Releasing
 
@@ -60,7 +60,7 @@ The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfab
 
 ## Roadmap
 
-NeoForge and Forge. The sneaking rules live in the `core` package, which has no Minecraft or Fabric imports, so ports can reuse it.
+Forge. The sneaking rules live in the `core` package, which has no Minecraft or Fabric imports, so ports can reuse it.
 
 ## License
 

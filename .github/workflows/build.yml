@@ -20,7 +20,16 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and unit tests
-        run: ./gradlew build -x runClientGameTest --stacktrace
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew build -x runClientGameTest --stacktrace 2>&1 | tee build.log; then
+              exit 0
+            fi
+            grep -q "status code 429" build.log || exit 1
+            sleep $((attempt * 60))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar
@@ -48,8 +57,9 @@ jobs:
             if xvfb-run -a ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest.log; then
               exit 0
             fi
-            grep -q "AssertionError: Timeout loading world" gametest.log || exit 1
-            echo "::warning::World loading hung (attempt $attempt of 3)"
+            grep -qE "AssertionError: Timeout loading world|status code 429" gametest.log || exit 1
+            echo "::warning::World loading hung or downloads were rate limited (attempt $attempt of 3)"
+            sleep $((attempt * 30))
           done
           exit 1
       - uses: actions/upload-artifact@v4
@@ -62,7 +72,7 @@ jobs:
   versions:
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 3
       matrix:
         minecraft: ['1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4', '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
                     '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10',
@@ -110,9 +120,9 @@ jobs:
   neoforge:
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 3
       matrix:
-        minecraft: ['1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
+        minecraft: ['1.20.4', '1.20.6',
                     '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11',
                     '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
     name: neoforge ${{ matrix.minecraft }}
