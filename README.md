@@ -26,17 +26,21 @@ Some servers with strict anti-cheat may not allow input while a GUI is open. Che
 
 | | |
 |---|---|
-| Minecraft | 1.21.11 |
-| Loader | Fabric Loader 0.18.1+ |
+| Minecraft | 1.19 to 26.4.1 (one jar per version) |
+| Loader | Fabric Loader (latest recommended) |
 | Dependency | Fabric API |
-| Java | 21 |
+| Java | 17 up to 1.20.4, 21 for 1.20.5 to 1.21.11, 25 for 26.x |
 
 Client-side only. The server does not need the mod.
 
 ## Installation
 
-1. Install Fabric Loader for Minecraft 1.21.11.
-2. Put Fabric API and the Sneak addons jar from [Releases](https://github.com/F4ress01/Sneak-addons/releases) into your `mods` folder.
+1. Install Fabric Loader for your Minecraft version.
+2. Put Fabric API and the Sneak addons jar matching your version (`+mc<version>` in the file name) from [Releases](https://github.com/F4ress01/Sneak-addons/releases) into your `mods` folder.
+
+## Tested
+
+CI compiles every supported version. The in-game tests run on 1.21.11 only, so other versions have not been play-tested.
 
 ## Building
 
@@ -46,6 +50,8 @@ Client-side only. The server does not need the mod.
 ./gradlew runClient            # start a development client
 ```
 
+The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfabric_api_version` and matching Java and Loom; see the `versions` job in `.github/workflows/build.yml`. Version-specific code is in `src/compat`.
+
 ## Releasing
 
 1. Set `mod_version` in `gradle.properties` and add a matching `## [x.y.z]` section to `CHANGELOG.md`.
@@ -54,7 +60,7 @@ Client-side only. The server does not need the mod.
 
 ## Roadmap
 
-More Minecraft versions and other loaders. The sneaking rules live in the `core` package, which has no Minecraft or Fabric imports, so ports can reuse it.
+NeoForge and Forge. The sneaking rules live in the `core` package, which has no Minecraft or Fabric imports, so ports can reuse it.
 
 ## License
 
