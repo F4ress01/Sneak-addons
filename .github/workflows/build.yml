@@ -93,8 +93,8 @@ jobs:
           # The last one listed runs Gradle.
           java-version: |
             17
-            25
             21
+            25
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
