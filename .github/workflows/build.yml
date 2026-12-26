@@ -19,6 +19,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Build and unit tests
         shell: bash
         run: |
@@ -46,6 +48,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Install virtual display and graphics drivers
         run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
       - name: Run in-game tests
@@ -91,6 +95,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Build
         env:
           MC: ${{ matrix.minecraft }}
@@ -139,6 +145,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Build
         working-directory: neoforge
         env:
@@ -218,6 +226,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: ${{ matrix.gradle }}
+      - name: Use the Maven Central mirror
+        run: mkdir -p ~/.gradle/init.d && cp .github/mirror.init.gradle ~/.gradle/init.d/
       - name: Build
         working-directory: forge/${{ matrix.toolchain }}
         env:

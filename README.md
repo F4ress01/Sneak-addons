@@ -28,6 +28,7 @@ Some servers with strict anti-cheat may not allow input while a GUI is open. Che
 |---|---|
 | Fabric | Minecraft 1.19 to 26.4.1, needs Fabric API |
 | NeoForge | Minecraft 1.20.4, 1.20.6 and 1.21 to 26.4.1 |
+| Forge | Minecraft 1.19 to 26.4.1 (Forge has no 1.20.5 or 1.21.2) |
 | Jars | One per Minecraft version and loader |
 | Java | 17 up to 1.20.4, 21 for 1.20.5 to 1.21.11, 25 for 26.x |
 
@@ -35,7 +36,7 @@ Client-side only. The server does not need the mod.
 
 ## Installation
 
-1. Install Fabric Loader or NeoForge for your Minecraft version.
+1. Install Fabric Loader, NeoForge or Forge for your Minecraft version.
 2. Put the Sneak addons jar matching your version and loader (`+mc<version>-<loader>` in the file name), plus Fabric API on Fabric, from [Releases](https://github.com/F4ress01/Sneak-addons/releases) into your `mods` folder.
 
 ## Tested
@@ -50,17 +51,13 @@ CI compiles every supported version. The in-game tests run on Fabric 1.21.11 onl
 ./gradlew runClient            # start a development client
 ```
 
-The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfabric_api_version` and matching Java and Loom; see the `versions` job in `.github/workflows/build.yml`. Version-specific code is in `src/compat`. The NeoForge build lives in `neoforge/` (`gradle build` there).
+The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfabric_api_version` and matching Java and Loom; see the `versions` job in `.github/workflows/build.yml`. Version-specific code is in `src/compat`. The NeoForge build lives in `neoforge/` (`gradle build` there). Forge needs three toolchains: `forge/legacy` (1.19 to 1.20.1), `forge/fg6` (1.20.2 to 1.20.4) and `forge/fg7` (1.20.6 and newer).
 
 ## Releasing
 
 1. Set `mod_version` in `gradle.properties` and add a matching `## [x.y.z]` section to `CHANGELOG.md`.
 2. Merge to `main`. When the build and in-game tests pass, CI creates a **draft** release.
 3. Review it under Releases and click **Publish release**.
-
-## Roadmap
-
-Forge. The sneaking rules live in the `core` package, which has no Minecraft or Fabric imports, so ports can reuse it.
 
 ## License
 
