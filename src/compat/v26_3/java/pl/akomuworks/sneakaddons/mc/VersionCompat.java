@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.FloatBuffer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -47,5 +48,9 @@ public final class VersionCompat {
 
     public static void setScreen(Minecraft client, Screen screen) {
         client.gui.setScreen(screen);
+    }
+
+    public static void setVisible(AbstractWidget widget, boolean visible) {
+        widget.setVisible(visible);
     }
 }

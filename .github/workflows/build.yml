@@ -93,8 +93,8 @@ jobs:
           # The last one listed runs Gradle.
           java-version: |
             17
-            21
             25
+            21
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
@@ -120,7 +120,13 @@ jobs:
           if-no-files-found: error
       - name: Prepare the launch test
         if: matrix.launch
-        run: mkdir -p run/mods && cp build/libs/*.jar run/mods/
+        env:
+          MC: ${{ matrix.minecraft }}
+        run: |
+          mkdir -p run/mods && cp build/libs/*.jar run/mods/
+          url=$(curl -fsSG https://api.modrinth.com/v2/project/fabric-api/version \
+            --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].files[0].url')
+          curl -fsS -o run/mods/fabric-api.jar "$url"
       - name: Start the game with the mod
         if: matrix.launch
         uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
@@ -130,7 +136,7 @@ jobs:
           regex: '.*fabric.*'
           mc-runtime-test: fabric
           java: ${{ matrix.java }}
-          fabric-api: ${{ env.FABRIC_API }}
+          fabric-api: none
           fabric-gametest-api: none
       - name: Check that the mod loaded
         if: matrix.launch
@@ -152,8 +158,8 @@ jobs:
           # The last one listed runs Gradle.
           java-version: |
             17
-            21
             25
+            21
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
@@ -215,8 +221,8 @@ jobs:
           # The last one listed runs Gradle.
           java-version: |
             17
-            21
             25
+            21
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: ${{ matrix.gradle }}

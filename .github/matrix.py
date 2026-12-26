@@ -18,7 +18,7 @@ PULL_REQUEST = {
 }
 
 # Versions the launch-test tool cannot start. They are still compiled.
-NO_LAUNCH = {'fabric': [], 'neoforge': [], 'forge': []}
+NO_LAUNCH = {'fabric': ['1.21.9'], 'neoforge': ['1.21.9'], 'forge': ['1.21.9']}
 
 
 def java(mc):
