@@ -86,7 +86,7 @@ public final class SneakClient {
 
     private void updateIndicator(Minecraft client) {
         if (indicator != null) {
-            VersionCompat.setVisible(indicator, client.player != null && client.player.isShiftKeyDown());
+            Buttons.setVisible(indicator, client.player != null && client.player.isShiftKeyDown());
         }
     }
 

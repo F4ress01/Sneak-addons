@@ -42,7 +42,7 @@ Client-side only. The server does not need the mod.
 
 ## Tested
 
-CI compiles every supported version and starts the game with the mod on each one the test tool supports, checking that it loads and a world can be joined. The behaviour itself (sneaking in GUIs, the settings screen) is tested automatically on Fabric 1.21.11 only.
+CI compiles every supported version and starts the game with the mod on each one the test tool supports (not 26.4.x, 1.21.9 and a few others, listed in `.github/matrix.py`), checking that it loads and a world can be joined. The behaviour itself (sneaking in GUIs, the settings screen) is tested automatically on Fabric 1.21.11 only.
 
 Pull requests build a small set of versions; `main` builds all of them.
 

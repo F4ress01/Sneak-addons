@@ -13,7 +13,7 @@ def minor = parts[1]
 def patch = parts.size() > 2 ? parts[2] : 0
 def javaVersion = unobfuscated ? 25 : (minor > 20 || (minor == 20 && patch >= 5)) ? 21 : 17
 def era = unobfuscated ? (mc.startsWith('26.1') ? 'v26' : mc.startsWith('26.2') ? 'v26_2' : 'v26_3') : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
-def buttons = (!unobfuscated && minor == 19 && patch < 3) ? 'old' : 'builder'
+def buttons = (mc.startsWith('26.') && mc.tokenize('.')[1].toInteger() >= 4) ? 'setter' : (!unobfuscated && minor == 19 && patch < 3) ? 'old' : 'builder'
 def inGameTests = mc == '1.21.11'
 
 def fabricApiEra = unobfuscated ? 'v26' : (era == 'legacy' ? 'legacy' : 'classic')
@@ -58,7 +58,8 @@ dependencies {
 }
 
 processResources {
-    def values = [version: project.version, minecraft: mc, java: javaVersion]
+    def fabricApiId = mc in ['1.19', '1.19.1'] ? 'fabric' : 'fabric-api'
+    def values = [version: project.version, minecraft: mc, java: javaVersion, fabricApiId: fabricApiId]
     inputs.properties values
     filesMatching('fabric.mod.json') {
         expand values

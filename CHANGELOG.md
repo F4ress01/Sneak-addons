@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Fabric: the mod did not start on Minecraft 1.19 and 1.19.1.
 - Holding Shift while typing in the recipe book search box no longer makes you sneak.
 
 ## [1.0.0]
