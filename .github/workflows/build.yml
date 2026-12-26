@@ -40,7 +40,18 @@ jobs:
       - name: Install virtual display and graphics drivers
         run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
       - name: Run in-game tests
-        run: xvfb-run -a ./gradlew runClientGameTest --stacktrace
+        # The test client sometimes hangs while creating its world, before any mod check runs.
+        # Retry that case only, so real test failures still fail the build.
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if xvfb-run -a ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest.log; then
+              exit 0
+            fi
+            grep -q "AssertionError: Timeout loading world" gametest.log || exit 1
+            echo "::warning::World loading hung (attempt $attempt of 3)"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
