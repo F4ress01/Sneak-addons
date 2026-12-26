@@ -1,0 +1,20 @@
+// Minecraft 1.20.2 to 1.20.4
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+apply from: '../common.gradle'
+
+minecraft {
+    mappings channel: 'official', version: project.minecraft_version
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+}
+
+tasks.named('jar') {
+    // The game uses obfuscated (SRG) names at runtime up to 1.20.4.
+    finalizedBy 'reobfJar'
+}

@@ -1,0 +1,16 @@
+// Minecraft 1.19 to 1.20.1
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.+'
+}
+
+apply from: '../common.gradle'
+
+legacyForge {
+    version = "${project.minecraft_version}-${project.forge_version}"
+    mods {
+        sneak_addons {
+            sourceSet sourceSets.main
+        }
+    }
+}
