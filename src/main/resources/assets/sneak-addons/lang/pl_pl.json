@@ -11,5 +11,6 @@
   "option.sneak-addons.furnace": "Kucanie w piecach",
   "option.sneak-addons.other_containers": "Kucanie w innych pojemnikach",
   "option.sneak-addons.indicator": "Wskaźnik kucania",
-  "option.sneak-addons.mode_key": "Klawisz przełączania kucania"
+  "option.sneak-addons.mode_key": "Klawisz przełączania kucania",
+  "option.sneak-addons.other_screens": "Kucanie w menu, czacie, tabliczkach, książkach"
 }

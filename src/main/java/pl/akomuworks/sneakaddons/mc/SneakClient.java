@@ -24,6 +24,8 @@ public final class SneakClient {
     private final GuiSneakController guiSneak;
     private Settings settings;
     private Button indicator;
+    private Screen indicatorScreen;
+    private Consumer<Button> indicatorAdder;
 
     public SneakClient(Function<KeyMapping, InputConstants.Key> boundKey) {
         switchModeKey = VersionCompat.createKey("key.sneak-addons.switch_sneak_mode", InputConstants.KEY_K);
@@ -67,32 +69,51 @@ public final class SneakClient {
 
     /** @param addWidget adds a widget to the screen in the loader's way */
     public void screenInit(Screen screen, Consumer<Button> addWidget) {
-        if (!handles(screen)) {
+        Minecraft client = Minecraft.getInstance();
+        // Some screens replace themselves while initialising (inventory to creative inventory).
+        if (VersionCompat.screen(client) != screen || !handles(screen)) {
             return;
         }
-        Minecraft client = Minecraft.getInstance();
         guiSneak.open(client);
-        if (settings().get(Settings.Option.INDICATOR)) {
-            indicator = Buttons.create(4, 4, 70, Component.translatable("indicator.sneak-addons.sneaking"), () -> { });
-            indicator.active = false;
-            updateIndicator(client);
-            addWidget.accept(indicator);
-        }
+        indicatorScreen = screen;
+        indicatorAdder = addWidget;
+        indicator = null;
+        updateIndicator(client);
     }
 
     public void mouseClick() {
         guiSneak.onMouseClick();
     }
 
-    private void updateIndicator(Minecraft client) {
-        if (indicator != null) {
-            Buttons.setVisible(indicator, client.player != null && client.player.isShiftKeyDown());
+    /** Called after a screen has had its chance to react to a key press. */
+    public void keyPressed(Screen screen, int key) {
+        Minecraft client = Minecraft.getInstance();
+        // Guarantees that Escape leaves the screen while the sneak key is held.
+        if (key == InputConstants.KEY_ESCAPE && VersionCompat.screen(client) == screen && handles(screen)
+                && screen.shouldCloseOnEsc() && guiSneak.isSneakKeyHeld(client)) {
+            screen.onClose();
         }
+    }
+
+    // Screens may rebuild their widgets at any time, so the indicator is checked every tick.
+    private void updateIndicator(Minecraft client) {
+        Screen screen = VersionCompat.screen(client);
+        if (screen == null || screen != indicatorScreen || !handles(screen)
+                || !settings().get(Settings.Option.INDICATOR)) {
+            return;
+        }
+        if (indicator == null || !screen.children().contains(indicator)) {
+            indicator = Buttons.create(4, 4, 70, Component.translatable("indicator.sneak-addons.sneaking"), () -> { });
+            indicator.active = false;
+            indicatorAdder.accept(indicator);
+        }
+        // The key state changes immediately; the player's input only follows on its next tick.
+        Buttons.setVisible(indicator, client.options.keyShift.isDown());
     }
 
     /** Whether sneaking in this screen is switched on. */
     private boolean handles(Screen screen) {
-        if (!(screen instanceof AbstractContainerScreen<?>)) {
+        if (screen == null || Minecraft.getInstance().player == null) {
             return false;
         }
         Settings.Option option;
@@ -102,8 +123,10 @@ public final class SneakClient {
             option = Settings.Option.STORAGE;
         } else if (screen instanceof AbstractFurnaceScreen<?>) {
             option = Settings.Option.FURNACE;
-        } else {
+        } else if (screen instanceof AbstractContainerScreen<?>) {
             option = Settings.Option.OTHER_CONTAINERS;
+        } else {
+            option = Settings.Option.OTHER_SCREENS;
         }
         return settings().get(option);
     }

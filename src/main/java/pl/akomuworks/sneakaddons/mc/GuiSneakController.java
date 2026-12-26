@@ -68,7 +68,7 @@ public final class GuiSneakController {
         key.setDown(client.options.toggleCrouch().get() || sneak);
     }
 
-    private boolean isSneakKeyHeld(Minecraft client) {
+    boolean isSneakKeyHeld(Minecraft client) {
         InputConstants.Key key = boundKey.apply(client.options.keyShift);
         if (key.getValue() == InputConstants.UNKNOWN.getValue()) {
             return false;

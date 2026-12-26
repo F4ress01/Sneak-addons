@@ -21,6 +21,8 @@ final class NeoForgeClientSetup {
         Ticks.onStart(sneak::startTick);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) ->
                 sneak.screenInit(event.getScreen(), event::addListener));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Post event) ->
+                sneak.keyPressed(event.getScreen(), event.getKeyCode()));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonPressed.Pre event) -> sneak.mouseClick());
     }
 }

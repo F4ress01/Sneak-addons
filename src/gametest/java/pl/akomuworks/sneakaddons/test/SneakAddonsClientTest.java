@@ -1,9 +1,12 @@
 package pl.akomuworks.sneakaddons.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import pl.akomuworks.sneakaddons.core.Settings;
 import pl.akomuworks.sneakaddons.fabric.SneakAddonsClient;
@@ -32,6 +35,36 @@ public class SneakAddonsClientTest implements FabricClientGameTest {
             expectSneaking(context, true, "hold: starts sneaking from inside the GUI");
             input.releaseKey(options -> options.keyShift);
             closeScreen(context);
+
+            // Any screen, the indicator and Escape while the sneak key is held
+            openInventory(context);
+            input.holdKey(options -> options.keyShift);
+            expectIndicator(context, true, "indicator appears when sneaking starts inside a GUI");
+            input.releaseKey(options -> options.keyShift);
+            expectIndicator(context, false, "indicator disappears when sneaking stops inside a GUI");
+            input.holdKey(options -> options.keyShift);
+            input.pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(5);
+            expect(context.computeOnClient(client -> client.screen == null), "Escape closes the inventory while sneaking");
+            context.setScreen(() -> new PauseScreen(true));
+            expectSneaking(context, true, "stays sneaking in the pause menu");
+            input.pressKey(InputConstants.KEY_ESCAPE);
+            context.waitTicks(5);
+            expect(context.computeOnClient(client -> client.screen == null), "Escape closes the menu while sneaking");
+            input.releaseKey(options -> options.keyShift);
+            context.waitTicks(5);
+
+            // In creative the inventory replaces itself with the creative screen
+            world.getServer().runCommand("gamemode creative @a");
+            context.waitTicks(10);
+            openInventory(context);
+            input.holdKey(options -> options.keyShift);
+            context.takeScreenshot("creative-indicator");
+            expectIndicator(context, true, "indicator works in the creative inventory");
+            input.releaseKey(options -> options.keyShift);
+            closeScreen(context);
+            world.getServer().runCommand("gamemode survival @a");
+            context.waitTicks(10);
 
             // Settings: the screen opens with its key, and switching the inventory off really disables it
             input.pressKey(SneakAddonsClient.sneak().settingsKey());
@@ -83,6 +116,14 @@ public class SneakAddonsClientTest implements FabricClientGameTest {
     private static void closeScreen(ClientGameTestContext context) {
         context.setScreen(() -> null);
         context.waitTicks(5);
+    }
+
+    private static void expectIndicator(ClientGameTestContext context, boolean expected, String step) {
+        context.waitTicks(5);
+        boolean shown = context.computeOnClient(client -> client.screen.children().stream().anyMatch(child ->
+                child instanceof Button button && button.visible
+                        && button.getMessage().getString().equals("Sneaking")));
+        expect(shown == expected, step);
     }
 
     private static void tapSneak(ClientGameTestContext context) {
