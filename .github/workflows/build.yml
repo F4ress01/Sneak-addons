@@ -62,7 +62,7 @@ jobs:
   versions:
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 5
       matrix:
         minecraft: ['1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4', '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6',
                     '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10',
@@ -84,6 +84,7 @@ jobs:
       - name: Build
         env:
           MC: ${{ matrix.minecraft }}
+        shell: bash
         run: |
           api=$(curl -fsSG https://api.modrinth.com/v2/project/fabric-api/version \
             --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].version_number')
@@ -91,7 +92,15 @@ jobs:
           loom=$(curl -fsS https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml \
             | grep -oP '(?<=<version>)[0-9]+\.[0-9]+-SNAPSHOT(?=</version>)' | sort -V | tail -1)
           echo "fabric-api=$api loader=$loader loom=$loom"
-          gradle build -Pminecraft_version="$MC" -Pfabric_api_version="$api" -Ploader_version="$loader" -Ploom_version="$loom"
+          # Maven Central sometimes answers 429 (too many requests) when the whole matrix runs at once.
+          for attempt in 1 2 3; do
+            if gradle build -Pminecraft_version="$MC" -Pfabric_api_version="$api" -Ploader_version="$loader" -Ploom_version="$loom" 2>&1 | tee build.log; then
+              exit 0
+            fi
+            grep -q "status code 429" build.log || exit 1
+            sleep $((attempt * 60))
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: mod-jar-fabric-${{ matrix.minecraft }}
