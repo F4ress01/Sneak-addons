@@ -1,16 +1,12 @@
 package pl.akomuworks.sneakaddons.fabric;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 public final class SneakAddonsClient implements ClientModInitializer {
     public static final String MOD_ID = "sneak-addons";
@@ -21,20 +17,14 @@ public final class SneakAddonsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        KeyMapping.Category category = KeyMapping.Category.register(
-                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-        switchModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.sneak-addons.switch_sneak_mode",
-                InputConstants.Type.KEYSYM,
-                InputConstants.KEY_K,
-                category));
+        switchModeKey = Compat.registerSwitchModeKey();
 
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
 
         // Runs right after vanilla releases all keys for the new screen, so there is no one-tick stand up.
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof AbstractContainerScreen<?>) {
-                ScreenMouseEvents.beforeMouseClick(screen).register((s, event) -> guiSneak.onMouseClick());
+                Compat.onMouseClick(screen, guiSneak::onMouseClick);
                 guiSneak.open(client);
             }
         });
@@ -62,7 +52,7 @@ public final class SneakAddonsClient implements ClientModInitializer {
             // Otherwise a latched sneak would stay stuck after switching to hold mode.
             client.options.keyShift.setDown(false);
         }
-        client.player.displayClientMessage(Component.translatable(
-                toggle ? "message.sneak-addons.toggle_on" : "message.sneak-addons.toggle_off"), true);
+        Compat.overlay(client.player, Component.translatable(
+                toggle ? "message.sneak-addons.toggle_on" : "message.sneak-addons.toggle_off"));
     }
 }
