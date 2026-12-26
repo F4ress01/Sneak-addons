@@ -12,7 +12,7 @@ def parts = mc.tokenize('.').collect { it as int }
 def minor = parts[1]
 def patch = parts.size() > 2 ? parts[2] : 0
 def javaVersion = unobfuscated ? 25 : (minor > 20 || (minor == 20 && patch >= 5)) ? 21 : 17
-def era = unobfuscated ? 'v26' : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
+def era = unobfuscated ? (mc.startsWith('26.1') ? 'v26' : mc.startsWith('26.2') ? 'v26_2' : 'v26_3') : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
 def inGameTests = mc == '1.21.11'
 
 sourceSets.main.java.srcDir "src/compat/${era}/java"
@@ -32,6 +32,11 @@ if (inGameTests) {
             enableClientGameTests = true
             eula = true
         }
+    }
+
+    // The test tool's network synchronizer can stall world creation on CI runners.
+    loom.runs.named('clientGameTest') {
+        vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
     }
 }
 

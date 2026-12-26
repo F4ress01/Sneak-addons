@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /** Calls that differ between Minecraft versions. This copy is for the "legacy" group. */
 final class Compat {
@@ -40,6 +41,14 @@ final class Compat {
 
     static void onMouseClick(Screen screen, Runnable action) {
         ScreenMouseEvents.beforeMouseClick(screen).register((s, x, y, button) -> action.run());
+    }
+
+    static boolean isKeyboard(InputConstants.Key key) {
+        return key.getType() == InputConstants.Type.KEYSYM;
+    }
+
+    static boolean isMouseDown(Minecraft client, int button) {
+        return GLFW.glfwGetMouseButton(windowHandle(client), button) == GLFW.GLFW_PRESS;
     }
 
     static Screen screen(Minecraft client) {

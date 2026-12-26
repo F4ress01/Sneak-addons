@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
-import org.lwjgl.glfw.GLFW;
 import pl.akomuworks.sneakaddons.core.GuiSneakState;
 
 /** Applies {@link GuiSneakState} to the vanilla sneak key while a container screen is open. */
@@ -64,10 +63,9 @@ final class GuiSneakController {
             return false;
         }
         if (key.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(Compat.windowHandle(client), key.getValue()) == GLFW.GLFW_PRESS;
+            return Compat.isMouseDown(client, key.getValue());
         }
-        return key.getType() == InputConstants.Type.KEYSYM
-                && Compat.isKeyDown(client, key.getValue());
+        return Compat.isKeyboard(key) && Compat.isKeyDown(client, key.getValue());
     }
 
     private static boolean isTyping(Screen screen) {
