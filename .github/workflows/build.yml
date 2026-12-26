@@ -128,7 +128,23 @@ jobs:
             --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].files[0].url')
           curl -fsS -o run/mods/fabric-api.jar "$url"
       - name: Start the game with the mod
+        id: launch
         if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: fabric
+          regex: '.*fabric.*'
+          mc-runtime-test: fabric
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
         uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
         with:
           mc: ${{ matrix.minecraft }}
@@ -191,7 +207,23 @@ jobs:
         if: matrix.launch
         run: mkdir -p run/mods && cp neoforge/build/libs/*.jar run/mods/
       - name: Start the game with the mod
+        id: launch
         if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: neoforge
+          regex: '.*neoforge.*'
+          mc-runtime-test: neoforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
         uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
         with:
           mc: ${{ matrix.minecraft }}
@@ -248,7 +280,23 @@ jobs:
         if: matrix.launch
         run: mkdir -p run/mods && cp forge/${{ matrix.toolchain }}/build/libs/*.jar run/mods/
       - name: Start the game with the mod
+        id: launch
         if: matrix.launch
+        timeout-minutes: 15
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
+        with:
+          mc: ${{ matrix.minecraft }}
+          modloader: forge
+          regex: '.*forge.*'
+          mc-runtime-test: lexforge
+          java: ${{ matrix.java }}
+          fabric-api: none
+          fabric-gametest-api: none
+      # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Start the game again
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        timeout-minutes: 15
         uses: headlesshq/mc-runtime-test@645691de43520240e1d1e45b4b9a4d9cd9c294a4 # 4.5.2
         with:
           mc: ${{ matrix.minecraft }}

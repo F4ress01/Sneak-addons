@@ -17,11 +17,11 @@ PULL_REQUEST = {
     'forge': ['1.19.2', '1.20.1', '1.20.4', '1.21.1', '1.21.6', '26.4.1'],
 }
 
-# Versions the launch-test tool cannot start (it has no test mod for them). They are still compiled.
+# Versions the launch-test tool cannot start (no test mod for them, or, from 26.3, no window on the CI machine). They are still compiled.
 NO_LAUNCH = {
-    'fabric': ['1.20', '1.20.5', '1.21.2', '1.21.9', '26.4', '26.4.1'],
-    'neoforge': ['1.21.2', '1.21.9', '26.4', '26.4.1'],
-    'forge': ['1.20', '1.21.9', '26.4', '26.4.1'],
+    'fabric': ['1.20', '1.20.5', '1.21.2', '1.21.9', '26.3', '26.4', '26.4.1'],
+    'neoforge': ['1.21.2', '1.21.9', '26.3', '26.4', '26.4.1'],
+    'forge': ['1.20', '1.21.9', '26.3', '26.4', '26.4.1'],
 }
 
 
