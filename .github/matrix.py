@@ -41,6 +41,10 @@ def forge_toolchain(mc):
 
 
 def matrix(loader, versions, full):
+    if ONLY_LOADER not in ('all', loader):
+        versions = []
+    elif ONLY_VERSION:
+        versions, full = [v for v in versions if v == ONLY_VERSION], True
     include = []
     for mc in versions:
         if not full and mc not in PULL_REQUEST[loader]:
@@ -52,7 +56,21 @@ def matrix(loader, versions, full):
     return json.dumps({'include': include})
 
 
+# Set when the workflow is started by hand for one loader and/or version.
+ONLY_LOADER = os.environ.get('ONLY_LOADER') or 'all'
+ONLY_VERSION = os.environ.get('ONLY_VERSION', '').strip()
+
 full_run = os.environ.get('EVENT') != 'pull_request'
+# Fabric 1.21.11 is built and play-tested by the "build" and "gametest" jobs.
+main_target = ONLY_LOADER in ('all', 'fabric') and ONLY_VERSION in ('', '1.21.11')
+
+outputs = {name: matrix(name, versions, full_run)
+           for name, versions in (('fabric', FABRIC), ('neoforge', NEOFORGE), ('forge', FORGE))}
+if not main_target and not any(json.loads(value)['include'] for value in outputs.values()):
+    raise SystemExit(f'::error::Nothing to build for loader "{ONLY_LOADER}" and version "{ONLY_VERSION}"')
+
 with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-    for name, versions in (('fabric', FABRIC), ('neoforge', NEOFORGE), ('forge', FORGE)):
-        out.write(f'{name}={matrix(name, versions, full_run)}\n')
+    out.write(f'main_target={str(main_target).lower()}\n')
+    for name, value in outputs.items():
+        out.write(f'{name}={value}\n')
+        out.write(f'has_{name}={str(bool(json.loads(value)["include"])).lower()}\n')

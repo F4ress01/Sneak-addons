@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      loader:
+        description: Which loader to build
+        type: choice
+        options: [all, fabric, neoforge, forge]
+        default: all
+      version:
+        description: One Minecraft version, for example 1.21.3 (empty means all)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -16,14 +26,22 @@ jobs:
       fabric: ${{ steps.matrix.outputs.fabric }}
       neoforge: ${{ steps.matrix.outputs.neoforge }}
       forge: ${{ steps.matrix.outputs.forge }}
+      main_target: ${{ steps.matrix.outputs.main_target }}
+      has_fabric: ${{ steps.matrix.outputs.has_fabric }}
+      has_neoforge: ${{ steps.matrix.outputs.has_neoforge }}
+      has_forge: ${{ steps.matrix.outputs.has_forge }}
     steps:
       - uses: actions/checkout@v4
       - id: matrix
         env:
           EVENT: ${{ github.event_name }}
+          ONLY_LOADER: ${{ inputs.loader }}
+          ONLY_VERSION: ${{ inputs.version }}
         run: python3 .github/matrix.py
 
   build:
+    needs: plan
+    if: needs.plan.outputs.main_target == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +61,8 @@ jobs:
           if-no-files-found: error
 
   gametest:
+    needs: plan
+    if: needs.plan.outputs.main_target == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -79,6 +99,7 @@ jobs:
 
   versions:
     needs: plan
+    if: needs.plan.outputs.has_fabric == 'true'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -142,6 +163,9 @@ jobs:
           fabric-api: none
           fabric-gametest-api: none
       # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Remove options left by the failed start
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        run: rm -f run/options.txt
       - name: Start the game again
         if: matrix.launch && steps.launch.outcome == 'failure'
         timeout-minutes: 15
@@ -160,6 +184,7 @@ jobs:
 
   neoforge:
     needs: plan
+    if: needs.plan.outputs.has_neoforge == 'true'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -221,6 +246,9 @@ jobs:
           fabric-api: none
           fabric-gametest-api: none
       # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Remove options left by the failed start
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        run: rm -f run/options.txt
       - name: Start the game again
         if: matrix.launch && steps.launch.outcome == 'failure'
         timeout-minutes: 15
@@ -239,6 +267,7 @@ jobs:
 
   forge:
     needs: plan
+    if: needs.plan.outputs.has_forge == 'true'
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -294,6 +323,9 @@ jobs:
           fabric-api: none
           fabric-gametest-api: none
       # The game itself sometimes crashes before loading mods (a config race in Forge 1.19), so try once more.
+      - name: Remove options left by the failed start
+        if: matrix.launch && steps.launch.outcome == 'failure'
+        run: rm -f run/options.txt
       - name: Start the game again
         if: matrix.launch && steps.launch.outcome == 'failure'
         timeout-minutes: 15
@@ -312,7 +344,8 @@ jobs:
 
   draft-release:
     # Only creates a DRAFT. Nothing is public until the maintainer clicks "Publish release".
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # A run limited to one loader or version never makes a release: it would be missing jars.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (inputs.loader || 'all') == 'all' && !inputs.version
     needs: [build, gametest, versions, neoforge, forge]
     runs-on: ubuntu-24.04
     permissions:
