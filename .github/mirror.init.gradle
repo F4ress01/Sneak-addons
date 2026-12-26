@@ -1,0 +1,11 @@
+// CI only. Maven Central rate-limits the large build matrix (HTTP 429), so try Google's mirror of it first.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven { url = mirror }
+}
+
+allprojects {
+    buildscript.repositories.maven { url = mirror }
+    repositories.maven { url = mirror }
+}

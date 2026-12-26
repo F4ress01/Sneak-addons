@@ -1,0 +1,48 @@
+// Settings shared by the three Forge toolchains (forge/legacy, forge/fg6, forge/fg7).
+def shared = new Properties()
+file("${rootDir}/../../gradle.properties").withInputStream { shared.load(it) }
+
+def mc = project.minecraft_version
+def unobfuscated = !mc.startsWith('1.')
+def parts = mc.tokenize('.').collect { it as int }
+def minor = parts[1]
+def patch = parts.size() > 2 ? parts[2] : 0
+def atLeast = { int m, int p -> unobfuscated || minor > m || (minor == m && patch >= p) }
+def javaVersion = unobfuscated ? 25 : atLeast(20, 5) ? 21 : 17
+def era = unobfuscated ? (mc.startsWith('26.1') ? 'v26' : mc.startsWith('26.2') ? 'v26_2' : 'v26_3') : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
+// Forge moved to EventBus 7 in 1.21.6 and changed mod bus events again in 1.21.9.
+def events = atLeast(21, 9) ? 'eb7b' : atLeast(21, 6) ? 'eb7a' : 'eb6'
+
+version = "${shared.mod_version}+mc${mc}-forge"
+group = shared.maven_group
+base {
+    archivesName = 'sneak-addons'
+}
+
+sourceSets.main.java.srcDirs '../../src/main/java', "../../src/compat/${era}/java", '../src/main/java', "../src/${events}/java"
+sourceSets.main.resources.srcDirs = ['../../src/main/resources', '../src/main/resources']
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources') {
+    def packFormat = atLeast(21, 9) ? '"min_format": 1, "max_format": 999' : '"pack_format": 15'
+    def values = [version: project.version, minecraft: mc, packFormat: packFormat]
+    inputs.properties values
+    exclude 'fabric.mod.json'
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand values
+    }
+    from('../../src/main/resources/assets/sneak-addons/icon.png') {
+        rename { 'sneak_addons.png' }
+    }
+}
+
+tasks.named('jar') {
+    from('../../LICENSE')
+}
