@@ -15,7 +15,8 @@ def javaVersion = unobfuscated ? 25 : (minor > 20 || (minor == 20 && patch >= 5)
 def era = unobfuscated ? (mc.startsWith('26.1') ? 'v26' : mc.startsWith('26.2') ? 'v26_2' : 'v26_3') : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
 def inGameTests = mc == '1.21.11'
 
-sourceSets.main.java.srcDir "src/compat/${era}/java"
+def fabricApiEra = unobfuscated ? 'v26' : (era == 'legacy' ? 'legacy' : 'classic')
+sourceSets.main.java.srcDirs "src/compat/${era}/java", 'src/fabric/java', "src/fabric-api/${fabricApiEra}/java"
 
 version = "${project.mod_version}+mc${project.minecraft_version}-fabric"
 group = project.maven_group

@@ -1,0 +1,59 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.+'
+}
+
+def shared = new Properties()
+file('../gradle.properties').withInputStream { shared.load(it) }
+
+def mc = project.minecraft_version
+def unobfuscated = !mc.startsWith('1.')
+def parts = mc.tokenize('.').collect { it as int }
+def minor = parts[1]
+def patch = parts.size() > 2 ? parts[2] : 0
+def modern = unobfuscated || minor > 20 || (minor == 20 && patch >= 5)
+def javaVersion = unobfuscated ? 25 : modern ? 21 : 17
+def era = unobfuscated ? (mc.startsWith('26.1') ? 'v26' : mc.startsWith('26.2') ? 'v26_2' : 'v26_3') : (minor == 21 && patch >= 11) ? 'v1_21_11' : (minor == 21 && patch >= 9) ? 'v1_21_9' : 'legacy'
+
+version = "${shared.mod_version}+mc${mc}-neoforge"
+group = shared.maven_group
+base {
+    archivesName = 'sneak-addons'
+}
+
+sourceSets.main.java.srcDirs '../src/main/java', "../src/compat/${era}/java", "src/loader/${modern ? 'modern' : 'old'}/java"
+sourceSets.main.resources.srcDir '../src/main/resources'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+}
+
+neoForge {
+    version = project.neo_version
+    mods {
+        sneak_addons {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.named('processResources') {
+    def values = [version: project.version, minecraft: mc]
+    inputs.properties values
+    exclude 'fabric.mod.json'
+    // NeoForge renamed its metadata file in 1.20.5.
+    exclude modern ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml'
+    if (modern) {
+        exclude 'pack.mcmeta'
+    }
+    filesMatching('META-INF/*.toml') {
+        expand values
+    }
+    from('../src/main/resources/assets/sneak-addons/icon.png') {
+        rename { 'sneak_addons.png' }
+    }
+}
+
+tasks.named('jar') {
+    from('../LICENSE')
+}
