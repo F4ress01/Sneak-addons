@@ -1,0 +1,15 @@
+{
+  "key.category.sneak-addons.main": "Sneak addons",
+  "key.sneak-addons.switch_sneak_mode": "Włącz/wyłącz przełączanie kucania",
+  "message.sneak-addons.toggle_on": "Przełączanie kucania: WŁ.",
+  "message.sneak-addons.toggle_off": "Przełączanie kucania: WYŁ.",
+  "key.sneak-addons.open_settings": "Otwórz ustawienia Sneak addons",
+  "screen.sneak-addons.settings": "Ustawienia Sneak addons",
+  "indicator.sneak-addons.sneaking": "Kucasz",
+  "option.sneak-addons.inventory": "Kucanie w ekwipunku",
+  "option.sneak-addons.storage": "Kucanie w skrzyniach i shulkerach",
+  "option.sneak-addons.furnace": "Kucanie w piecach",
+  "option.sneak-addons.other_containers": "Kucanie w innych pojemnikach",
+  "option.sneak-addons.indicator": "Wskaźnik kucania",
+  "option.sneak-addons.mode_key": "Klawisz przełączania kucania"
+}

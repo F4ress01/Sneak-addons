@@ -19,7 +19,7 @@ base {
     archivesName = 'sneak-addons'
 }
 
-sourceSets.main.java.srcDirs '../../src/main/java', "../../src/compat/${era}/java", '../src/main/java', "../src/${events}/java"
+sourceSets.main.java.srcDirs '../../src/main/java', "../../src/compat/${era}/java", "../../src/compat/button-${atLeast(19, 3) ? 'builder' : 'old'}/java", '../src/main/java', "../src/${events}/java"
 sourceSets.main.resources.srcDirs = ['../../src/main/resources', '../src/main/resources']
 
 java {

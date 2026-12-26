@@ -2,5 +2,14 @@
   "key.category.sneak-addons.main": "Sneak addons",
   "key.sneak-addons.switch_sneak_mode": "Switch Toggle Sneak On/Off",
   "message.sneak-addons.toggle_on": "Toggle Sneak: ON",
-  "message.sneak-addons.toggle_off": "Toggle Sneak: OFF"
+  "message.sneak-addons.toggle_off": "Toggle Sneak: OFF",
+  "key.sneak-addons.open_settings": "Open Sneak addons Settings",
+  "screen.sneak-addons.settings": "Sneak addons Settings",
+  "indicator.sneak-addons.sneaking": "Sneaking",
+  "option.sneak-addons.inventory": "Sneak in Inventory",
+  "option.sneak-addons.storage": "Sneak in Chests and Shulker Boxes",
+  "option.sneak-addons.furnace": "Sneak in Furnaces",
+  "option.sneak-addons.other_containers": "Sneak in Other Containers",
+  "option.sneak-addons.indicator": "Sneak Indicator",
+  "option.sneak-addons.mode_key": "Toggle Sneak Key"
 }

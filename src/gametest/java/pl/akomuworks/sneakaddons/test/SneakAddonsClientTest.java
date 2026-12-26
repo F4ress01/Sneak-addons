@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import pl.akomuworks.sneakaddons.core.Settings;
 import pl.akomuworks.sneakaddons.fabric.SneakAddonsClient;
+import pl.akomuworks.sneakaddons.mc.SettingsScreen;
 
 /** Starts a real world and drives the keyboard to check both features in game. */
 @SuppressWarnings("UnstableApiUsage")
@@ -31,8 +33,22 @@ public class SneakAddonsClientTest implements FabricClientGameTest {
             input.releaseKey(options -> options.keyShift);
             closeScreen(context);
 
+            // Settings: the screen opens with its key, and switching the inventory off really disables it
+            input.pressKey(SneakAddonsClient.sneak().settingsKey());
+            context.waitTicks(5);
+            context.takeScreenshot("settings-screen");
+            expect(context.computeOnClient(client -> client.screen instanceof SettingsScreen), "settings key opens the screen");
+            closeScreen(context);
+            context.runOnClient(client -> SneakAddonsClient.sneak().settings().toggle(Settings.Option.INVENTORY));
+            openInventory(context);
+            input.holdKey(options -> options.keyShift);
+            expectSneaking(context, false, "disabled inventory: sneak key does nothing");
+            input.releaseKey(options -> options.keyShift);
+            closeScreen(context);
+            context.runOnClient(client -> SneakAddonsClient.sneak().settings().toggle(Settings.Option.INVENTORY));
+
             // Switch to toggle mode with the mod's key
-            input.pressKey(SneakAddonsClient.switchModeKey());
+            input.pressKey(SneakAddonsClient.sneak().switchModeKey());
             context.waitTicks(3);
             expect(context.computeOnClient(client -> client.options.toggleCrouch().get()), "mode key enables toggle sneak");
 
@@ -50,7 +66,7 @@ public class SneakAddonsClientTest implements FabricClientGameTest {
             closeScreen(context);
             expectSneaking(context, true, "toggle: stays sneaking after closing");
 
-            input.pressKey(SneakAddonsClient.switchModeKey());
+            input.pressKey(SneakAddonsClient.sneak().switchModeKey());
             context.waitTicks(3);
             expectSneaking(context, false, "switching back to hold mode releases the latched sneak");
         }

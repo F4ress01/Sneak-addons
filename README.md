@@ -8,6 +8,9 @@ Small client-side additions to Minecraft sneaking, by **F4ress** and **AKOMU WOR
 
 - **Sneak in GUIs.** Keep sneaking, or start and stop sneaking, while your inventory, a chest, a furnace or any other container is open.
 - **Switch sneak mode with a key.** Turn vanilla "Toggle Sneak" on or off without opening the options. Default key: **K** (change it in Options → Controls → Key Binds → Sneak addons).
+- **Indicator.** A "Sneaking" badge in the corner of container screens while you sneak.
+- **Settings.** Press **J** in game. Sneaking can be switched off per screen type, as can the indicator and the K key. Saved in `config/sneak-addons.properties`.
+- **Languages.** English and Polish.
 
 ### How sneaking in a GUI works
 
@@ -17,8 +20,6 @@ Small client-side additions to Minecraft sneaking, by **F4ress** and **AKOMU WOR
 | Toggle | Tap the sneak key to switch sneaking. Shift-clicking items does not switch it. |
 
 New sneak presses are ignored while you type in a text field (anvil, creative search), ride something (it would dismount you) or fly (it would make you descend).
-
-**Known limitation:** the recipe book search box is not detected as a text field, so holding Shift there also sneaks in hold mode.
 
 Some servers with strict anti-cheat may not allow input while a GUI is open. Check the server rules.
 
@@ -41,7 +42,9 @@ Client-side only. The server does not need the mod.
 
 ## Tested
 
-CI compiles every supported version. The in-game tests run on Fabric 1.21.11 only, so other versions and loaders have not been play-tested.
+CI compiles every supported version and starts the game with the mod on each one the test tool supports, checking that it loads and a world can be joined. The behaviour itself (sneaking in GUIs, the settings screen) is tested automatically on Fabric 1.21.11 only.
+
+Pull requests build a small set of versions; `main` builds all of them.
 
 ## Building
 
@@ -56,8 +59,19 @@ The default target is 1.21.11. Other versions need `-Pminecraft_version`, `-Pfab
 ## Releasing
 
 1. Set `mod_version` in `gradle.properties` and add a matching `## [x.y.z]` section to `CHANGELOG.md`.
-2. Merge to `main`. When the build and in-game tests pass, CI creates a **draft** release.
+2. Merge to `main`. When every build and test passes, CI creates a **draft** release.
 3. Review it under Releases and click **Publish release**.
+
+### Modrinth and CurseForge
+
+Publishing a release also uploads the jars, for each site that is set up (Settings → Secrets and variables → Actions):
+
+| Site | Secret | Variable |
+|---|---|---|
+| Modrinth | `MODRINTH_TOKEN` | `MODRINTH_PROJECT_ID` |
+| CurseForge | `CURSEFORGE_TOKEN` | `CURSEFORGE_PROJECT_ID` |
+
+Never put a token in a file in the repository. If an upload stops half way, run the **Publish** workflow again for one site.
 
 ## License
 
