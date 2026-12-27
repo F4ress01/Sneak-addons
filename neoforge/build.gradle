@@ -21,7 +21,7 @@ base {
     archivesName = 'sneak-addons'
 }
 
-sourceSets.main.java.srcDirs '../src/main/java', "../src/compat/${era}/java", "../src/compat/button-${(mc.startsWith('26.') && parts[1] >= 4) ? 'setter' : 'builder'}/java", "src/loader/${modern ? 'modern' : 'old'}/java"
+sourceSets.main.java.srcDirs '../src/main/java', "../src/compat/${era}/java", "../src/compat/button-${(mc.startsWith('26.') && parts[1] >= 4) ? 'setter' : 'builder'}/java", "src/loader/${modern ? 'modern' : 'old'}/java", "src/keys/${(mc.startsWith('26.') && parts[1] >= 4) ? 'event' : 'code'}/java"
 sourceSets.main.resources.srcDir '../src/main/resources'
 
 java {

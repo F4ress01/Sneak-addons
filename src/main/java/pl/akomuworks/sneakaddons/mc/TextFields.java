@@ -3,8 +3,11 @@ package pl.akomuworks.sneakaddons.mc;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 
 /** Finds out whether the player is typing on a screen. */
 final class TextFields {
@@ -13,6 +16,10 @@ final class TextFields {
 
     static boolean isTyping(Screen screen) {
         return screen.children().stream().anyMatch(child -> child instanceof EditBox box && box.canConsumeInput())
+                || screen.children().stream().anyMatch(child -> child instanceof MultiLineEditBox box && box.isFocused())
+                // Books and signs take text without a text box widget.
+                || screen instanceof BookEditScreen
+                || findField(screen, SignBlockEntity.class) != null
                 || isTypingInRecipeBook(screen);
     }
 

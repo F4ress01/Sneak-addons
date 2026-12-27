@@ -11,5 +11,6 @@
   "option.sneak-addons.furnace": "Sneak in Furnaces",
   "option.sneak-addons.other_containers": "Sneak in Other Containers",
   "option.sneak-addons.indicator": "Sneak Indicator",
-  "option.sneak-addons.mode_key": "Toggle Sneak Key"
+  "option.sneak-addons.mode_key": "Toggle Sneak Key",
+  "option.sneak-addons.other_screens": "Sneak in Menus, Chat, Signs, Books"
 }

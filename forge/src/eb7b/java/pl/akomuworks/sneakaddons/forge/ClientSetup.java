@@ -19,6 +19,9 @@ final class ClientSetup {
         });
         TickEvent.ClientTickEvent.Pre.BUS.addListener(event -> sneak.startTick());
         ScreenEvent.Init.Post.BUS.addListener(event -> sneak.screenInit(event.getScreen(), event::addListener));
+        ScreenEvent.KeyPressed.Post.BUS.addListener(event -> {
+            sneak.keyPressed(event.getScreen(), event.getKeyCode());
+        });
         ScreenEvent.MouseButtonPressed.Pre.BUS.addListener(event -> {
             sneak.mouseClick();
         });

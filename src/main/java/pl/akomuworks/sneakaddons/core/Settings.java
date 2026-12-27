@@ -14,7 +14,7 @@ import java.util.Properties;
 /** The mod's on/off switches, stored as a small properties file. Everything is on by default. */
 public final class Settings {
     public enum Option {
-        INVENTORY, STORAGE, FURNACE, OTHER_CONTAINERS, INDICATOR, MODE_KEY;
+        INVENTORY, STORAGE, FURNACE, OTHER_CONTAINERS, OTHER_SCREENS, INDICATOR, MODE_KEY;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);

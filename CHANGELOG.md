@@ -8,7 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Settings screen (default key J): sneaking per screen type (inventory, storage, furnaces, other), the indicator and the Toggle Sneak key can each be switched off.
-- "Sneaking" indicator on container screens.
+- "Sneaking" indicator on screens.
+- Sneaking works on every in-game screen, including the pause menu, chat, signs and books (switchable in settings).
+- Escape leaves a screen while the sneak key is held.
 - Polish translation.
 
 ### Fixed

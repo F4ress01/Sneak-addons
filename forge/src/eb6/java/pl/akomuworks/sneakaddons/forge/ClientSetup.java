@@ -25,6 +25,8 @@ final class ClientSetup {
         });
         MinecraftForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> 
                 sneak.screenInit(event.getScreen(), event::addListener));
+        MinecraftForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Post event) ->
+                sneak.keyPressed(event.getScreen(), event.getKeyCode()));
         MinecraftForge.EVENT_BUS.addListener((ScreenEvent.MouseButtonPressed.Pre event) -> sneak.mouseClick());
     }
 }
